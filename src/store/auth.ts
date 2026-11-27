@@ -21,7 +21,7 @@ import {
   confirmResetPassword
 } from 'aws-amplify/auth'
 
-import { CookieExchangeError, getCookies } from 'lib/cookies'
+import { CookieExchangeError, getCookies, getPartnerCookies } from 'lib/cookies'
 import { NATIVE_ID_TOKEN_KEY, usableNativeIdToken } from 'lib/nativeSession'
 import { notifySuccess, notifyError } from 'lib/toast'
 
@@ -67,6 +67,7 @@ interface AuthStore {
   isLoading: boolean
 
   authUser: (idToken?: string) => Promise<void>
+  authPartner: (launchToken: string) => Promise<void>
 
   signIn: (payload: SignInPayload) => Promise<void>
   resetPassword: (payload: ResetPasswordPayload) => Promise<void>
@@ -88,6 +89,28 @@ let latestAuthAttempt = 0
 export const useAuthStore = create<AuthStore>((set) => ({
   currentUser: initialUser,
   isLoading: true,
+
+  authPartner: async (launchToken: string) => {
+    const attempt = ++latestAuthAttempt
+    try {
+      await getPartnerCookies(launchToken)
+      if (attempt === latestAuthAttempt) {
+        set({ currentUser: { isAuthorized: true }, isLoading: false })
+      }
+    } catch (error) {
+      if (attempt === latestAuthAttempt) {
+        const status = error instanceof CookieExchangeError ? error.status : 0
+        set({
+          currentUser: {
+            isAuthorized: false,
+            appSessionIssue: status === 401 || status === 403 ? 'partner' : 'unavailable',
+            partnerSessionToken: launchToken
+          },
+          isLoading: false
+        })
+      }
+    }
+  },
 
   authUser: async (handoffIdToken?: string) => {
     const attempt = ++latestAuthAttempt

@@ -44,6 +44,7 @@ const result = await build({
       args.path === 'lib/cookies' ? `
         export class CookieExchangeError extends Error {constructor(status){super('status '+status);this.status=status}}
         export async function getCookies(){const f=globalThis.signInFixture;f.cookieCalls++;if(f.cookieStatus)throw new CookieExchangeError(f.cookieStatus)}
+        export async function getPartnerCookies(){const f=globalThis.signInFixture;f.partnerCalls=(f.partnerCalls||0)+1;if(f.partnerStatus)throw new CookieExchangeError(f.partnerStatus)}
       ` :
       'export function notifySuccess(message){globalThis.signInFixture.notifications.push(["success",message])};export function notifyError(message){globalThis.signInFixture.notifications.push(["error",message])}'
     }))
@@ -87,6 +88,15 @@ try {
   fixture.rejectCredentials = true
   await store.signIn({ email: 'test@example.com', password: 'wrong-password' })
   assert.equal(fixture.notifications.at(-1)[1], 'Invalid email or password', 'actual credential rejection keeps the original message')
+
+  const priorSignInCalls = fixture.signInCalls
+  fixture.partnerStatus = 403
+  await store.authPartner('partner-launch-token')
+  assert.equal(useAuthStore.getState().currentUser.appSessionIssue, 'partner', 'invalid partner proof shows a partner-session error')
+  assert.equal(fixture.signInCalls, priorSignInCalls, 'partner proof never calls Cognito sign-in')
+  fixture.partnerStatus = 0
+  await store.authPartner('partner-launch-token')
+  assert.equal(useAuthStore.getState().currentUser.isAuthorized, true, 'valid partner proof opens the map')
 } finally {
   console.warn = originalWarn
   console.error = originalError

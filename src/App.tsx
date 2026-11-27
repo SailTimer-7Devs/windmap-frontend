@@ -18,7 +18,7 @@ const APP_SESSION_AUTO_RETRY_MS = 20000
 // Shown after authentication when the weather session cannot be established.
 // Transient issues retry automatically; a missing web subscription does not.
 function AppSessionNotice({ issue, onRetry, onSignOut }: {
-  issue: 'activation' | 'subscription' | 'unavailable'
+  issue: 'activation' | 'subscription' | 'partner' | 'unavailable'
   onRetry: () => Promise<void>
   onSignOut?: () => Promise<void>
 }): ReactElement {
@@ -42,7 +42,7 @@ function AppSessionNotice({ issue, onRetry, onSignOut }: {
   React.useEffect(() => {
     // A web account without a subscription will not become entitled merely
     // by polling. Let the user check again after buying or switch accounts.
-    if (isRetrying || issue === 'subscription') return
+    if (isRetrying || issue === 'subscription' || issue === 'partner') return
     const timer = window.setTimeout(retry, APP_SESSION_AUTO_RETRY_MS)
     return () => window.clearTimeout(timer)
   }, [isRetrying, issue, retry])
@@ -55,6 +55,8 @@ function AppSessionNotice({ issue, onRetry, onSignOut }: {
             ? 'Your subscription is still being activated. The map will open automatically.'
             : issue === 'subscription'
               ? 'You are signed in, but no active weather-map subscription was found for this account. If you just purchased one, check again shortly.'
+              : issue === 'partner'
+                ? 'This partner-app map session could not be verified. Close the map and reopen it from the partner app.'
               : 'The weather service could not be reached. The map will open automatically when the connection returns.'}
         </p>
         <button
@@ -77,15 +79,27 @@ function AppSessionNotice({ issue, onRetry, onSignOut }: {
 
 export default function App(): ReactElement {
   const idToken = React.useRef(getUrlParams(ID_TOKEN_PARAM, '')).current
+  const partnerToken = React.useRef(
+    new URLSearchParams(window.location.hash.slice(1)).get('partnerToken') || ''
+  ).current
 
-  const { isLoading, authUser, signOut, currentUser } = useAuthStore()
+  const { isLoading, authUser, authPartner, signOut, currentUser } = useAuthStore()
   const appSessionToken = currentUser.appSessionToken
+  const partnerSessionToken = currentUser.partnerSessionToken
   const retryAppSession = React.useCallback(
-    () => authUser(appSessionToken),
-    [authUser, appSessionToken]
+    () => partnerSessionToken ? authPartner(partnerSessionToken) : authUser(appSessionToken),
+    [authPartner, authUser, appSessionToken, partnerSessionToken]
   )
 
   React.useEffect(() => {
+    if (partnerToken) {
+      const url = new URL(window.location.href)
+      url.hash = ''
+      window.history.replaceState({}, document.title, url.toString())
+      authPartner(partnerToken)
+      return
+    }
+
     let handoffIdToken: string | undefined
 
     if (idToken) {
@@ -130,7 +144,7 @@ export default function App(): ReactElement {
     }
 
     authUser(handoffIdToken)
-  }, [authUser, idToken])
+  }, [authPartner, authUser, idToken, partnerToken])
 
   return (
     <>
@@ -143,7 +157,7 @@ export default function App(): ReactElement {
           ? <AppSessionNotice
               issue={currentUser.appSessionIssue}
               onRetry={retryAppSession}
-              onSignOut={appSessionToken ? undefined : signOut}
+              onSignOut={appSessionToken || partnerSessionToken ? undefined : signOut}
             />
           : <Outlet />}
 

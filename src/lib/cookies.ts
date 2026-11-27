@@ -52,3 +52,29 @@ export async function getCookies(
     throw new CookieExchangeError(response.status)
   }
 }
+
+// A partner SDK launch token is checked against the linked API-app purchase
+// by the server. It never becomes a Cognito login in the embedded map.
+export async function getPartnerCookies(
+  launchToken: string,
+  timeoutMs: number = SIGN_COOKIES_TIMEOUT_MS
+): Promise<void> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), Math.min(timeoutMs, SIGN_COOKIES_TIMEOUT_MS))
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}/partner-sign-cookies`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: launchToken }),
+      credentials: 'include',
+      signal: controller.signal
+    })
+  } catch {
+    throw new CookieExchangeError(0)
+  } finally {
+    clearTimeout(timer)
+  }
+
+  if (!response.ok) throw new CookieExchangeError(response.status)
+}

@@ -21,7 +21,7 @@ const result = await build({
         export async function confirmResetPassword(input) { globalThis.passwordResetFixture.requests.push(['confirm', input]); if(globalThis.passwordResetFixture.failure) throw globalThis.passwordResetFixture.failure }
         export async function fetchAuthSession(){return {}}; export async function signOut(){}; export async function signIn(){}; export async function signUp(){}; export async function confirmSignUp(){};
       ` :
-      args.path === 'lib/cookies' ? 'export class CookieExchangeError extends Error{}; export async function getCookies(){}' :
+      args.path === 'lib/cookies' ? 'export class CookieExchangeError extends Error{}; export async function getCookies(){}; export async function getPartnerCookies(){}' :
       'export function notifySuccess(message){globalThis.passwordResetFixture.notifications.push(["success",message])}; export function notifyError(message){globalThis.passwordResetFixture.notifications.push(["error",message])}'
     }))
   } }]

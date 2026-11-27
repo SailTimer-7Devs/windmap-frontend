@@ -31,7 +31,8 @@ export type CurrentUser = {
   // 'activation' is a native-app purchase still being recorded (403), while
   // 'subscription' is a web login without an active entitlement (403).
   // 'unavailable' means the service or network failed.
-  appSessionIssue?: 'activation' | 'subscription' | 'unavailable'
+  appSessionIssue?: 'activation' | 'subscription' | 'partner' | 'unavailable'
   // In-memory copy of the app's login so the page can retry without the app.
   appSessionToken?: string
+  partnerSessionToken?: string
 }
