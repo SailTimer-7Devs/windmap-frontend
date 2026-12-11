@@ -8,6 +8,7 @@ import { Toaster } from 'sonner'
 import Spinner from 'components/Spinner'
 
 import { getUrlParams } from 'lib/url'
+import { clearLegacyPartnerToken, readLegacyPartnerToken } from 'lib/legacyPartnerSession'
 
 import { useAuthStore } from 'store/auth'
 
@@ -82,6 +83,7 @@ export default function App(): ReactElement {
   const partnerToken = React.useRef(
     new URLSearchParams(window.location.hash.slice(1)).get('partnerToken') || ''
   ).current
+  const legacyPartnerToken = React.useRef(readLegacyPartnerToken()).current
 
   const { isLoading, authUser, authPartner, signOut, currentUser } = useAuthStore()
   const appSessionToken = currentUser.appSessionToken
@@ -92,11 +94,14 @@ export default function App(): ReactElement {
   )
 
   React.useEffect(() => {
-    if (partnerToken) {
-      const url = new URL(window.location.href)
-      url.hash = ''
-      window.history.replaceState({}, document.title, url.toString())
-      authPartner(partnerToken)
+    if (partnerToken || legacyPartnerToken) {
+      if (partnerToken) {
+        const url = new URL(window.location.href)
+        url.hash = ''
+        window.history.replaceState({}, document.title, url.toString())
+      }
+      clearLegacyPartnerToken()
+      authPartner(partnerToken || legacyPartnerToken || '')
       return
     }
 
@@ -144,7 +149,7 @@ export default function App(): ReactElement {
     }
 
     authUser(handoffIdToken)
-  }, [authPartner, authUser, idToken, partnerToken])
+  }, [authPartner, authUser, idToken, partnerToken, legacyPartnerToken])
 
   return (
     <>
