@@ -170,3 +170,48 @@ body {
     transition: background-color 9999s ease-in-out 0s;
   }
 }
+
+// Native tutorial hosts hide their own navigation bars. This shared header
+// leaves the entire map (including controls and gestures) below it interactive.
+.wind-tutorial-content { position: absolute; inset: 64px 0 0; }
+.wind-tutorial-header {
+  position: absolute; inset: 0 0 auto; height: 64px; z-index: 70;
+  background: white; color: #111; display: flex; align-items: center;
+  justify-content: center; text-align: center;
+  strong { font-size: clamp(18px, 3vw, 25px); }
+  small { display: block; font-size: 12px; }
+  button { position: absolute; left: 8px; padding: 10px 4px; font-size: 20px; font-weight: bold; cursor: pointer; }
+}
+.wind-tutorial-instructions {
+  position: absolute; inset: 64px 0 0; z-index: 60; pointer-events: none;
+  color: white; font-size: clamp(15px, 2.5vw, 25px); font-weight: bold;
+  line-height: 1.2; text-shadow: 0 1px 4px #000, 0 1px 8px #000;
+  p { position: absolute; margin: 0; }
+  .wind-tutorial-location { top: 10px; left: 44px; }
+  .wind-tutorial-layers { top: 54px; right: 16px; text-align: right; }
+  .wind-tutorial-target { bottom: 145px; right: 24px; text-align: center; }
+  .wind-tutorial-note { bottom: 130px; left: 24px; }
+}
+.wind-tutorial-expired {
+  position: absolute; inset: 64px 0 0; z-index: 65; background: #071628;
+  color: white; display: flex; flex-direction: column; gap: 16px;
+  align-items: center; justify-content: center; font-size: 18px;
+  button { padding: 12px; background: white; color: #071628; border-radius: 4px; }
+}
+@media (max-width: 600px) {
+  .wind-tutorial-header { justify-content: flex-end; padding-right: 12px; }
+  .wind-tutorial-instructions {
+    .wind-tutorial-location { top: 52px; max-width: 66%; }
+    .wind-tutorial-layers { top: 112px; }
+    .wind-tutorial-target { bottom: 190px; right: 12px; }
+    .wind-tutorial-note { bottom: 128px; left: 12px; }
+  }
+  .wind-tutorial-content section[aria-label='Hourly wind forecast at your location'] { top: 195px; }
+}
+
+.wind-tutorial-waiting {
+  position: absolute; z-index: 60; top: 40%; left: 10%; right: 10%;
+  margin: auto; max-width: 380px; padding: 20px; border-radius: 8px;
+  background: #071628; color: white; text-align: center;
+  button { margin-top: 12px; padding: 8px 16px; background: white; color: #071628; }
+}

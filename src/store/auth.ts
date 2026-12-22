@@ -1,3 +1,4 @@
+import { isWindTutorial, tutorialSession, tutorialPlatform, tutorialEvent } from 'lib/windTutorial'
 import type {
   CurrentUser,
   SignInPayload,
@@ -21,7 +22,7 @@ import {
   confirmResetPassword
 } from 'aws-amplify/auth'
 
-import { CookieExchangeError, getCookies, getPartnerCookies } from 'lib/cookies'
+import { CookieExchangeError, getCookies, getPartnerCookies, getTutorialCookies } from 'lib/cookies'
 import { NATIVE_ID_TOKEN_KEY, usableNativeIdToken } from 'lib/nativeSession'
 import { notifySuccess, notifyError } from 'lib/toast'
 
@@ -122,6 +123,26 @@ export const useAuthStore = create<AuthStore>((set) => ({
         ? { idToken: handoffIdToken, from: 'app handoff' }
         : await restoreAmplifySession()
       const fromNativeApp = !!handoffIdToken || session?.from === 'saved native handoff'
+      if (isWindTutorial) {
+        try {
+          if (!session?.idToken) throw new CookieExchangeError(401)
+          const tutorialExpiresAt = await getTutorialCookies(session.idToken, tutorialSession, tutorialPlatform)
+          if (handoffIdToken) {
+            try { localStorage.setItem(NATIVE_ID_TOKEN_KEY, handoffIdToken) } catch { /* Native app can supply it again. */ }
+          }
+          setLatest({ currentUser: { isAuthorized: true, tutorialExpiresAt }, isLoading: false })
+        } catch (error) {
+          const status = error instanceof CookieExchangeError ? error.status : 0
+          setLatest({ currentUser: {
+            isAuthorized: false,
+            appSessionToken: session?.idToken,
+            appSessionIssue: status === 409 || status === 410 || status === 401 ? 'tutorial' : 'unavailable'
+          }, isLoading: false })
+          if (attempt === latestAuthAttempt && status === 409) tutorialEvent('exhausted')
+          if (attempt === latestAuthAttempt && status === 410) tutorialEvent('expired')
+        }
+        return
+      }
 
       if (session?.idToken) {
         try {
