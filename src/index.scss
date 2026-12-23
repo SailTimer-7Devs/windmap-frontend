@@ -215,3 +215,14 @@ body {
   background: #071628; color: white; text-align: center;
   button { margin-top: 12px; padding: 8px 16px; background: white; color: #071628; }
 }
+
+// Fit the map inside the tutorial header instead of extending past the viewport.
+.wind-tutorial-content { min-height: 0; overflow: hidden; }
+.wind-tutorial-instructions .wind-tutorial-location { max-width: min(66%, 430px); }
+.wind-tutorial-ok {
+  display: block; pointer-events: auto; margin-top: 8px; padding: 8px 20px;
+  background: white; color: #111; border-radius: 6px; text-shadow: none;
+  font-weight: bold; cursor: pointer; min-height: 44px;
+}
+.wind-tutorial-layers .wind-tutorial-ok,
+.wind-tutorial-target .wind-tutorial-ok { margin-left: auto; }

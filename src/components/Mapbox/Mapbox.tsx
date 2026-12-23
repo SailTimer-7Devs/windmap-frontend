@@ -1034,7 +1034,7 @@ function Mapbox(): ReactElement {
       <Map
         ref={mapRef}
         onLoad={handleMapLoad}
-        style={BASE.MAP_STYLE}
+        style={isWindTutorial ? { ...BASE.MAP_STYLE, height: '100%' } : BASE.MAP_STYLE}
         mapboxAccessToken={BASE.MAPBOX_ACCESS_TOKEN}
         mapStyle={isTransparentNativeOverlay ? TRANSPARENT_MAP_STYLE : BASE.BASEMAP_VECTOR_STYLE_URL}
         initialViewState={initialUserCoordinates
