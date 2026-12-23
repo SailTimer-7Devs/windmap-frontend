@@ -78,3 +78,26 @@ export async function getPartnerCookies(
 
   if (!response.ok) throw new CookieExchangeError(response.status)
 }
+
+// Unlike the local development subscriber shortcut, previews always use the
+// server's durable allowance and fixed expiry.
+export async function getTutorialCookies(idToken: string, sessionId: string, platform: string): Promise<number> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), SIGN_COOKIES_TIMEOUT_MS)
+  try {
+    const response = await fetch(`${API_URL}/wind-tutorial-session`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${idToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId, platform }),
+      credentials: 'include',
+      signal: controller.signal
+    })
+    if (!response.ok) throw new CookieExchangeError(response.status)
+    const { expiresAt } = await response.json()
+    if (!Number.isFinite(expiresAt) || expiresAt * 1000 <= Date.now()) throw new CookieExchangeError(410)
+    return expiresAt
+  } catch (error) {
+    if (error instanceof CookieExchangeError) throw error
+    throw new CookieExchangeError(0)
+  } finally { clearTimeout(timer) }
+}

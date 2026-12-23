@@ -58,7 +58,8 @@ import type { WindPointReading } from 'lib/wind'
 import { getDateTimeByLayerName } from 'lib/timeline'
 import type { SailTimerOverlayApi, SailTimerViewport } from 'components/WeatherOverlay/WeatherOverlay'
 import { setMetaData } from 'lib/meta'
-import { isMobile } from 'lib/device'
+import { isMobile as detectedMobile } from 'lib/device'
+import { isWindTutorial } from 'lib/windTutorial'
 
 import BrandMenu from 'components/Mapbox/BrandMenu'
 import DeckGLOverlay from './DeckGLOverlay'
@@ -70,6 +71,8 @@ import WniLogo from './WniLogo'
 import HourlyForecastButton from './HourlyForecastButton'
 import HourlyWindForecast from './HourlyWindForecast'
 import HourlyWniForecast from './HourlyWniForecast'
+
+const isMobile = detectedMobile || isWindTutorial
 
 interface DeckGLOverlayHoverEventProps extends PickingInfo {
   raster?: RasterPointProperties
@@ -173,7 +176,8 @@ function Mapbox(): ReactElement {
     // in the full weather map (wind, waves, fog, temperature, etc.). Wind
     // keeps its overlay-specific storage because its transparent presentation
     // removes the colored heatmap without changing the full map preference.
-    isTransparentNativeOverlay && !isWeatherWniLayer
+    isWindTutorial ? `wind-tutorial-${new URLSearchParams(window.location.search).get('tutorialSession')}`
+      : isTransparentNativeOverlay && !isWeatherWniLayer
       ? `${STORAGE_LAYER_KEY}-native-overlay`
       : STORAGE_LAYER_KEY,
     storageLayerValue
@@ -337,6 +341,12 @@ function Mapbox(): ReactElement {
       })
     }
   })
+
+  React.useEffect(() => {
+    if (isWindTutorial && isMapReady && popoverInfo?.kind === 'wind') {
+      window.dispatchEvent(new Event('sailtimer-tutorial-map-ready'))
+    }
+  }, [isMapReady, popoverInfo])
 
   const handleMapLoad: MapCallbacks['onLoad'] = () => {
     setIsMapReady(true)
@@ -1006,7 +1016,7 @@ function Mapbox(): ReactElement {
   return (
     <div className={isTransparentNativeOverlay ? 'sailtimer-native-weather-overlay' : 'contents'}>
       {!isTransparentNativeOverlay && <div className='absolute top-[10px] right-[10px] z-10 flex gap-2'>
-        <BrandMenu isWindLayer={isWindLayer} />
+        {!isWindTutorial && <BrandMenu isWindLayer={isWindLayer} />}
 
         <LayerListMenu
           menuList={layerMenu}
@@ -1024,7 +1034,7 @@ function Mapbox(): ReactElement {
       <Map
         ref={mapRef}
         onLoad={handleMapLoad}
-        style={BASE.MAP_STYLE}
+        style={isWindTutorial ? { ...BASE.MAP_STYLE, height: '100%' } : BASE.MAP_STYLE}
         mapboxAccessToken={BASE.MAPBOX_ACCESS_TOKEN}
         mapStyle={isTransparentNativeOverlay ? TRANSPARENT_MAP_STYLE : BASE.BASEMAP_VECTOR_STYLE_URL}
         initialViewState={initialUserCoordinates
@@ -1060,7 +1070,7 @@ function Mapbox(): ReactElement {
           showAccuracyCircle={false}
         />}
 
-        {!isTransparentNativeOverlay && <FullscreenControl {...BASE.MAP_VIEW_CONTROLS_PROPS} />}
+        {!isTransparentNativeOverlay && !isWindTutorial && <FullscreenControl {...BASE.MAP_VIEW_CONTROLS_PROPS} />}
         {!isTransparentNativeOverlay && <NavigationControl {...BASE.MAP_VIEW_CONTROLS_PROPS} />}
 
         {!isTransparentNativeOverlay && <ScaleControl
